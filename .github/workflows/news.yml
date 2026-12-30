@@ -26,21 +26,17 @@ jobs:
       - name: 모으고 올리기
         run: |
           set -e
-          if git fetch -q --depth 1 origin live-data; then
-            git worktree add -q -B live-data ../data FETCH_HEAD
-          else                                              # 처음 한 번: bot/seed 로 시작한다
-            git init -q -b live-data ../data
-            git -C ../data remote add origin "$(git remote get-url origin)"
-            cp .git/config ../data/.git/config
-            mkdir ../data/news && cp bot/seed/* ../data/news/
-            git -C ../data add news
-            git -C ../data -c user.name=bot -c user.email=bot@localhost commit -q -m start
-          fi
+          git init -q -b live-data ../data                  # 뉴스 자료는 따로 둔 live-data 가지에만 쓴다
+          cp .git/config ../data/.git/config
+          git -C ../data config core.sparseCheckout false
+          if git -C ../data fetch -q --depth 1 origin live-data; then git -C ../data reset -q --hard FETCH_HEAD
+          else mkdir ../data/news && cp bot/seed/* ../data/news/; fi
           timeout 400 python3 bot/home_feed.py ../data/news
           cd ../data
           git add -A news
           git diff --cached --quiet && exit 0
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -q --amend --reset-author -m "뉴스 갱신 $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M')"
+          git checkout -q --orphan next
+          git commit -q -m "뉴스 갱신 $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M')"
           git push -q --force origin HEAD:live-data
