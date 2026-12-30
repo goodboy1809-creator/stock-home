@@ -6,7 +6,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import core, newslink as L, room
 
 HOME = "https://goodboy1809-creator.github.io"   # 공개 홈페이지의 'PC 프로그램과 잇기'만 조회를 허락한다
-PORT = 8788; REC = os.path.join(HERE, "기록"); CONF = os.path.join(HERE, "설정.json"); TH = os.path.join(HERE, "테마.json")
+PORT = 8788; REC = os.path.join(HERE, "기록"); CONF = os.path.join(HERE, "설정.json"); TH = os.path.join(HERE, "테마.json"); KRX = os.path.join(HERE, "정규장.json"); QD = [""]; PREV = {}
 S = dict(v=0, msg="종목과 테마 목록을 받고 있어요. 처음에는 1~2분 걸려요.", alerts=[], data=b"{}")
 C = dict(sound=True, every=False); LOCK = threading.RLock()
 try:
@@ -58,12 +58,29 @@ def world(p=1):
 
 def quotes(ex):
     """(열려 있나, {코드: (이름, 가격, 누적대금 억, 당일 %)})"""
-    jobs = [(k, p) for k in ("KOSPI", "KOSDAQ") for p in range(1, 21)]; Q, op = {}, 0
+    jobs = [(k, p) for k in ("KOSPI", "KOSDAQ") for p in range(1, 21)]; Q, op, D = {}, 0, {}
     for r in ex.map(lambda a: core.get(f"{core.M}/stocks/marketValue/{a[0]}?page={a[1]}&pageSize=100"), jobs):
         for s in (r or {}).get("stocks", []):
             if s.get("stockEndType") != "stock": continue
             Q[s["itemCode"]] = (s["stockName"], core.num(s["closePrice"]), core.num(s["accumulatedTradingValue"]) / 100, core.num(s["fluctuationsRatio"])); op += s.get("marketStatus") == "OPEN"
+            PREV[s["itemCode"]] = core.num(s["closePrice"]) - core.num(s.get("compareToPreviousClosePrice") or 0); d = (s.get("localTradedAt") or "")[:10].replace("-", ""); D[d] = D.get(d, 0) + 1
+    if D: QD[0] = max(D, key=D.get)
     return op > 100, Q
+
+
+def regular(ex, q, k):
+    """장이 끝난 뒤 네이버 목록의 가격은 밤 8시 가격이다. 15:30 종가로 바꾼다. 하루치를 한 번만 받아 두고 다시 쓴다."""
+    d = QD[0]
+    if not d or d == k.strftime("%Y%m%d") and k.hour * 60 + k.minute < 932: return q
+    x = rj(KRX, {})
+    if x.get("day") != d:
+        def one(c):
+            b = [y for y in core.get(f"{core.API}/item/{c}/minute?startDateTime={d}1500&endDateTime={d}1530") or [] if y["localDateTime"][:8] == d]
+            return b[-1]["currentPrice"] if b else None
+        C = [c for c, v in q.items() if v[2] > 0]; big = cf.ThreadPoolExecutor(24); P = {c: p for c, p in zip(C, big.map(one, C)) if p}; big.shutdown()
+        if len(P) < .9 * len(C): return q
+        x = dict(day=d, p=P); wj(KRX, x)
+    P = x["p"]; return {c: (v[0], P[c], v[2], P[c] / PREV[c] * 100 - 100) if P.get(c) and PREV.get(c, 0) > 0 else v for c, v in q.items()}
 
 
 def bars(c, n=90):
@@ -98,6 +115,7 @@ class App:
 
     def boot(self):
         self.day = core.kst().strftime("%Y%m%d"); self.open, self.q = quotes(self.ex)
+        if not self.open: self.q = regular(self.ex, self.q, core.kst())
         if len(self.q) < 2000: raise RuntimeError("종목 목록을 다 못 받았어요")
         x = rj(TH, {})
         if x.get("day") != self.day or len(x.get("memb", {})) < 150:
@@ -130,7 +148,7 @@ class App:
     def price(self):
         self.open, q = quotes(self.ex)
         if len(q) < 1500: return False
-        self.q = q; k = core.kst(); m = k.hour * 60 + k.minute
+        k = core.kst(); q = q if self.open else regular(self.ex, q, k); self.q = q; m = k.hour * 60 + k.minute
         if not (self.open and k.weekday() < 5 and 540 <= m <= 930): return True
         snap = {c: v[1:] for c, v in q.items()}
         with LOCK:
@@ -170,7 +188,7 @@ class App:
             th = sorted(x["th"], key=lambda n: -up(n))[:3]; cs = x["cs"][:5]; p0 = x.get("p0") or {}
             if th and len(cs) < 4: cs = cs + [c for c in sorted((c for c in R.memb.get(th[0], []) if c in q and c not in cs), key=lambda c: -q[c][3] if q[c][2] >= 10 else 99)[:4 - len(cs)]]
             N.append(dict(t=x["t"], seen=x.get("seen", ""), ti=x["ti"], src=x["src"], url=x["url"], bad=x["bad"], st=x["st"] or ("보는 중" if x.get("m0") is not None and self.open else ""), us=x.get("us", ""), own=len(x["cs"]), th=[dict(n=short(n), up=up(n), all=len(R.memb.get(n, []))) for n in th], cs=[y for c in cs for y in [one(c, p0.get(c))] if y]))
-        self.tag(list(dict.fromkeys(need))[:120]); return dict(day=self.day, at=core.kst().strftime("%H:%M:%S"), open=self.open, alerts=A, news=N)
+        self.tag(list(dict.fromkeys(need))[:120]); return dict(day=self.day, qd=QD[0] or self.day, at=core.kst().strftime("%H:%M:%S"), open=self.open, alerts=A, news=N)
 
     def save(self):
         with LOCK: v = self.view(); raw = [dict(a) for a in S["alerts"]]

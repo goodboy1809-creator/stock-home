@@ -15,9 +15,10 @@ def index():
 
 
 def main():
-    t0 = time.time(); os.makedirs(OUT, exist_ok=True); live.TH = p("테마.json"); live.REC = p("없음")
+    t0 = time.time(); os.makedirs(OUT, exist_ok=True); live.TH = p("테마.json"); live.KRX = p("정규장.json"); live.REC = p("없음")
     a = live.App(); a.day = DAY; a.open, a.q = live.quotes(a.ex)
     if len(a.q) < 2000: raise SystemExit("종목 목록을 다 못 받음: 그대로 둠")
+    if not a.open: a.q = live.regular(a.ex, a.q, NOW)
     x = live.rj(live.TH, {})
     if x.get("day") != DAY or len(x.get("memb", {})) < 150:
         memb = {}
@@ -40,10 +41,10 @@ def main():
     end = min(930, NOW.hour * 60 + NOW.minute - 1); m0 = None
     if traded and end >= 546:
         C = [c for c, v in a.q.items() if v[3] >= 1 and v[2] >= 5]                # 지금 1% 넘게 오르고 5억 넘게 거래된 종목만 1분 시세를 본다
-        B = dict(zip(C, a.ex.map(lambda c: (core.minutes("item", c, DAY, DAY) or {}).get(DAY, []), C))); P = {}
+        live.PREV.update({c: a.q[c][1] / (1 + a.q[c][3] / 100) for c in C if not live.PREV.get(c)}); B = dict(zip(C, a.ex.map(lambda c: (core.minutes("item", c, DAY, DAY) or {}).get(DAY, []), C))); P = {}
         for c, b in B.items():
             if not b: continue
-            by = {y[0]: y for y in b}; prev = a.q[c][1] / (1 + a.q[c][3] / 100); px, cum, S = b[0][1], 0, {}
+            by = {y[0]: y for y in b}; prev = live.PREV[c]; px, cum, S = b[0][1], 0, {}
             for m in range(540, end + 1):
                 y = by.get(m)
                 if y: px = y[4]; cum += y[4] * y[5] / 1e8
