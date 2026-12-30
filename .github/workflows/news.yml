@@ -1,0 +1,46 @@
+name: 실시간 뉴스 갱신
+# 네이버 속보와 시세를 조회해 live-data 가지에 올린다. 홈페이지가 그 파일을 읽는다. 끄려면 이 파일을 지우거나 Actions 화면에서 Disable 을 누른다.
+on:
+  schedule:            # UTC. 한국 평일 8시~16시는 10분마다, 그 밖에는 한 시간마다
+    - cron: '3,13,23,33,43,53 23 * * 0-4'
+    - cron: '3,13,23,33,43,53 0-6 * * 1-5'
+    - cron: '27 7-22 * * *'
+    - cron: '27 0-6,23 * * 6'
+    - cron: '27 0-6 * * 0'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['bot/**', '.github/workflows/news.yml']
+permissions:
+  contents: write
+concurrency:
+  group: news
+  cancel-in-progress: false
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: bot, persist-credentials: true}
+      - name: 모으고 올리기
+        run: |
+          set -e
+          if git fetch -q --depth 1 origin live-data; then
+            git worktree add -q -B live-data ../data FETCH_HEAD
+          else                                              # 처음 한 번: bot/seed 로 시작한다
+            git init -q -b live-data ../data
+            git -C ../data remote add origin "$(git remote get-url origin)"
+            cp .git/config ../data/.git/config
+            mkdir ../data/news && cp bot/seed/* ../data/news/
+            git -C ../data add news
+            git -C ../data -c user.name=bot -c user.email=bot@localhost commit -q -m start
+          fi
+          timeout 400 python3 bot/home_feed.py ../data/news
+          cd ../data
+          git add -A news
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -q --amend --reset-author -m "뉴스 갱신 $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M')"
+          git push -q --force origin HEAD:live-data
