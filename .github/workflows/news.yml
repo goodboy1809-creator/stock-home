@@ -26,8 +26,16 @@ jobs:
       - name: 모으고 올리기
         run: |
           set -e
-          git fetch -q --depth 1 origin live-data
-          git worktree add -q -B live-data ../data FETCH_HEAD
+          if git fetch -q --depth 1 origin live-data; then
+            git worktree add -q -B live-data ../data FETCH_HEAD
+          else                                              # 처음 한 번: bot/seed 로 시작한다
+            git init -q -b live-data ../data
+            git -C ../data remote add origin "$(git remote get-url origin)"
+            cp .git/config ../data/.git/config
+            mkdir ../data/news && cp bot/seed/* ../data/news/
+            git -C ../data add news
+            git -C ../data -c user.name=bot -c user.email=bot@localhost commit -q -m start
+          fi
           timeout 400 python3 bot/home_feed.py ../data/news
           cd ../data
           git add -A news
