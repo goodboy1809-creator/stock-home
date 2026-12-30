@@ -5,6 +5,7 @@ import concurrent.futures as cf, html, http.server, json, os, re, socket, subpro
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import core, newslink as L, room
 
+HOME = "https://goodboy1809-creator.github.io"   # 공개 홈페이지의 'PC 프로그램과 잇기'만 조회를 허락한다
 PORT = 8788; REC = os.path.join(HERE, "기록"); CONF = os.path.join(HERE, "설정.json"); TH = os.path.join(HERE, "테마.json")
 S = dict(v=0, msg="종목과 테마 목록을 받고 있어요. 처음에는 1~2분 걸려요.", alerts=[], data=b"{}")
 C = dict(sound=True, every=False); LOCK = threading.RLock()
@@ -197,7 +198,13 @@ class H(http.server.BaseHTTPRequestHandler):
     def ok(self): return self.headers.get("Host", "") in (f"127.0.0.1:{PORT}", f"localhost:{PORT}")
 
     def out(self, b, t="application/json", code=200):
-        self.send_response(code); self.send_header("Content-Type", t + "; charset=utf-8"); self.send_header("Content-Length", str(len(b))); self.send_header("Cache-Control", "no-store"); self.end_headers(); self.wfile.write(b)
+        self.send_response(code); self.send_header("Content-Type", t + "; charset=utf-8"); self.send_header("Content-Length", str(len(b))); self.send_header("Cache-Control", "no-store"); self.cors(); self.end_headers(); self.wfile.write(b)
+
+    def cors(self):
+        if self.command != "POST" and self.headers.get("Origin") == HOME:
+            for k, v in (("Access-Control-Allow-Origin", HOME), ("Access-Control-Allow-Private-Network", "true"), ("Vary", "Origin")): self.send_header(k, v)
+
+    def do_OPTIONS(self): self.out(b"", code=204 if self.ok() and self.headers.get("Origin") == HOME else 403)
 
     def do_GET(self):
         if not self.ok(): return self.out(b"{}", code=403)
