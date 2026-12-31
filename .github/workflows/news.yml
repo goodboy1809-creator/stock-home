@@ -24,7 +24,7 @@ jobs:
       - name: 모으고 올리기
         env:
           FROM: ${{ inputs.from || '0' }}
-          MINS: ${{ github.event_name == 'push' && '12' || '300' }}
+          MINS: '300'                                         # 5시간마다 새 실행에 넘긴다(한 번에 6시간까지만 돌 수 있음)
           TOKEN: ${{ github.token }}
         run: |
           api() { GH_TOKEN="$TOKEN" gh api "$@"; }
@@ -67,6 +67,5 @@ jobs:
             fi
             gap=600; if [ $hm -ge 1010 ] && ! grep -q '장 열림' ../out.txt; then gap=1800; fi
             [ $bad -gt 0 ] && gap=600
-            [ "$MINS" -lt 60 ] && gap=600
             w=$((s + gap - $(date +%s))); [ $w -gt 0 ] && sleep $w
           done
