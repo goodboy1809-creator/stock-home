@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://my-notebook-vault-th7.netlify.app; base-uri 'none'; form-action 'none'">
+<title>내 수첩</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css"></head><body>
+<header><div class="in"><a class="home" href="../">주식 홈</a><h1>내 수첩</h1><span id="st" role="status"></span>
+<span class="tools" id="tools" hidden><button type="button" data-a="find">찾기</button><button type="button" data-a="set">설정</button><button type="button" data-a="lock">잠그기</button></span></div>
+<nav class="in" id="nav" hidden aria-label="화면"><a href="#calendar">일정</a><a href="#diary">일기</a><a href="#money">용돈</a></nav></header>
+<main class="in" id="main"><p class="mut">여는 중이에요.</p></main>
+<dialog id="dlg"></dialog><div id="toast" role="status" hidden></div>
+<noscript>이 화면은 자바스크립트를 켜야 열려요.</noscript>
+<script src="app.js" type="module"></script></body></html>
