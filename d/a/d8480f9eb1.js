@@ -1,0 +1,1 @@
+document.querySelectorAll('.cts').forEach(s=>s.addEventListener('change',()=>s.closest('.ctx').querySelectorAll('.ctd').forEach(d=>{d.hidden=d.dataset.d!==s.value})));
