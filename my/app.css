@@ -49,11 +49,12 @@ label.f{display:grid;gap:4px;font-size:14px;color:var(--mut)}label.f>*{color:var
 /* 용돈 */
 .sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:14px;background:var(--card);margin:0 0 14px;overflow:hidden}.sum>div{padding:10px 18px 12px;border-inline-start:1px solid var(--line)}.sum>div:first-child{border:0}.sum b{display:block;font:800 26px/1.2 "Inter Tight","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .lim{grid-column:1/-1;border-top:1px solid var(--line);border-inline-start:0!important;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;background:var(--row)}.lim p{flex:1 1 260px}.mt{flex:1 1 200px;height:12px;border-radius:6px;background:var(--line);overflow:hidden}.mt i{display:block;height:100%;background:#16a37b}.mt.o i{background:#c3202f}
-.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{border:0;background:none;min-height:44px;font-weight:700}.seg button[aria-pressed=true]{background:#d02f45;color:#fff}.seg button[value=in][aria-pressed=true]{background:#2f5be0}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{border:0;background:none;min-height:44px;font-weight:700}.seg button[aria-pressed=true]{background:#d02f45;color:#fff}.seg button[value=in][aria-pressed=true]{background:#2f5be0}
 .amt{display:flex;align-items:center;gap:8px}.amt input{font:800 24px/1 "Inter Tight",sans-serif;text-align:end;min-height:52px}.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .led{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}.led .h{display:flex;justify-content:space-between;gap:10px;background:var(--row);padding:6px 14px;font-size:14.5px;font-weight:700;border-top:1px solid var(--line)}.led .h:first-child{border:0}
 .led button{display:grid;grid-template-columns:92px minmax(0,1fr) auto 118px;gap:12px;align-items:center;width:100%;min-height:44px;border:0;border-top:1px solid var(--line);background:none;text-align:start;padding:6px 14px;overflow-wrap:anywhere}.led button:hover{background:var(--row)}.led b,.led .bal{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}.bal{font-size:14px;color:var(--mut)}
 .cat{display:grid;grid-template-columns:78px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:15px}.cat i{height:14px;border-radius:0 4px 4px 0;background:var(--fill);display:block;min-width:2px}
+.seg button[value=car][aria-pressed=true]{background:#0b7d86}.car{margin-top:20px;display:grid;gap:8px}.car .led button:first-child{border-top:0}.car .bal{display:block}.tip{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--tint);border:1px solid var(--line);border-radius:12px;padding:8px 14px;margin:0 0 12px}.pk{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;min-height:44px;border-bottom:1px solid var(--rule)}
 /* 창, 잠금 */
 dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:20px;width:min(460px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}dialog::backdrop{background:#000a}
 form{display:grid;gap:12px;margin:0}.act{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.act .no{margin-inline-end:auto}
@@ -74,3 +75,4 @@ form{display:grid;gap:12px;margin:0}.act{display:flex;gap:8px;justify-content:fl
   .bar .btn{padding-left:11px;padding-right:11px}
   .bar #jump{flex:1 1 100%}
 }
+@media(max-width:700px){.car .led button{grid-template-columns:62px minmax(0,1fr) auto auto}}
