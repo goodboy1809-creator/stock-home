@@ -176,15 +176,15 @@ class App:
                     self.busy.discard(c)
                 self.ex.submit(job)
 
-    def view(self):
+    def view(self, cap=150):
         q, R = self.q, self.room; need = []
         def one(c, p0=None):
             v = q.get(c); need.append(c)
-            return dict(c=c, n=v[0], d=round(v[3], 1), v=round(v[2]), s=round(v[1] / p0 * 100 - 100, 1) if p0 else None, tr=self.tr.get(c, "")) if v else None
+            return dict(c=c, n=v[0], d=round(v[3], 1), v=round(v[2]), s=round(v[1] / p0 * 100 - 100, 1) if p0 else None, p=p0, tr=self.tr.get(c, "")) if v else None
         up = lambda n: sum(q[c][3] >= 3 for c in R.memb.get(n, []) if c in q)
         A = [dict(at=a["at"], kind=a["kind"], th=short(a["th"] or ""), n=a["n"], all=a["all"], ti=a["ti"], url=a["url"], nt=a["nt"], cs=[x for c in a["cs"] for x in [one(c, a["px"].get(c))] if x]) for a in reversed(S["alerts"][-40:])]
         N = []
-        for x in sorted((x for x in R.news.values() if x), key=lambda x: x["t"], reverse=True)[:150]:
+        for x in sorted((x for x in R.news.values() if x), key=lambda x: x["t"], reverse=True)[:cap]:
             th = sorted(x["th"], key=lambda n: -up(n))[:3]; cs = x["cs"][:5]; p0 = x.get("p0") or {}
             if th and len(cs) < 4: cs = cs + [c for c in sorted((c for c in R.memb.get(th[0], []) if c in q and c not in cs), key=lambda c: -q[c][3] if q[c][2] >= 10 else 99)[:4 - len(cs)]]
             N.append(dict(t=x["t"], seen=x.get("seen", ""), ti=x["ti"], src=x["src"], url=x["url"], bad=x["bad"], st=x["st"] or ("보는 중" if x.get("m0") is not None and self.open else ""), us=x.get("us", ""), own=len(x["cs"]), th=[dict(n=short(n), up=up(n), all=len(R.memb.get(n, []))) for n in th], cs=[y for c in cs for y in [one(c, p0.get(c))] if y]))

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """홈페이지 '실시간 뉴스' 자료 만들기. PC 프로그램(live.py)과 같은 판정(room.py)을 쓰되, 켜 둘 필요 없이 한 번 돌 때마다 오늘 9시부터 지금까지를 1분 시세로 다시 본다.
 사용: python3 home_feed.py <저장 폴더>     → <폴더>/YYYYMMDD.json, index.json(날짜 목록), raw.json(앞 거래일 장 끝난 뒤 뉴스), 테마.json
-조회만 한다. 주문 기능, 증권사 키, 개인 정보 없음. 날짜 파일은 지우지 않는다."""
+조회만 한다. 주문 기능, 증권사 키, 개인 정보 없음. 날짜 파일은 지우지 않는다. 화면이 1분마다 받는 날짜 파일은 가장 새 90건만(가볍게), 그날 전부는 all/."""
 import datetime as dt, json, os, re, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import core, live, room
@@ -12,6 +12,26 @@ p = lambda n: os.path.join(OUT, n)
 
 def index():
     D = sorted((f[:8] for f in os.listdir(OUT) if re.fullmatch(r"\d{8}\.json", f)), reverse=True); live.wj(p("index.json"), dict(days=D, at=T))
+
+
+def whole(news, X):
+    """그날 나온 뉴스를 하나도 빼지 않고 all/YYYYMMDD.json 에 쌓는다(1/2 사용자 "급뉴스나오는것은 노트형식으로 보존"). news 종목에 이어진 것, rest 이어지지 않은 것.
+    한 번 적힌 뉴스는 지우지 않는다. 지난날 뉴스를 뒤늦게 받으면 그때 등락률을 모르므로 종목 이름만 남긴다."""
+    os.makedirs(p("all"), exist_ok=True); by = {}
+    for r in X:
+        if r[1] <= T: by.setdefault(r[1][:8], ({}, {}))[1][r[4]] = [r[1], r[2], r[3], r[4]]
+    for z in news:
+        if z["t"][:8] in by: by[z["t"][:8]][0][z["url"]] = z
+    for d, (n, r) in by.items():
+        f = p(os.path.join("all", d + ".json")); o = live.rj(f, {}); had = {z["url"]: z for z in o.get("news", [])}
+        if d != DAY:
+            for u, z in n.items():
+                if u not in had: z = dict(z, st="", th=[dict(n=t["n"]) for t in z["th"]], cs=[dict(c=c["c"], n=c["n"]) for c in z["cs"][:z["own"] or 3]]); had[u] = z
+            n = had
+        else: n = {**had, **n}
+        r = {**{x[3]: x for x in o.get("rest", [])}, **r}; q = lambda L, k: sorted(L, key=k, reverse=True)
+        w = dict(day=d, ts=T, news=q(n.values(), lambda z: z["t"]), rest=q((x for u, x in r.items() if u not in n), lambda x: x[0]))
+        if {**w, "ts": 0} != {**o, "ts": 0}: live.wj(f, w)
 
 
 def main():
@@ -37,6 +57,7 @@ def main():
         if n[-1][1] <= last + "1530": break
     if not got: raise SystemExit("속보를 못 받음: 그대로 둠")
     for i in range(1, 6): raw.update((r[0], r) for r in live.world(i) or [] if r[1] > last + "1530")
+    X0 = sorted(raw.values(), key=lambda r: r[1])
     R = a.room = room.Room({c: v[0] for c, v in a.q.items()}, x["memb"]); live.S["alerts"] = []; N = sorted((r for r in raw.values() if r[1] <= T), key=lambda r: r[1])
     end = min(930, NOW.hour * 60 + NOW.minute - 1); m0 = None
     if traded and end >= 546:
@@ -65,7 +86,7 @@ def main():
     for _ in range(40):
         if not a.busy: break
         time.sleep(.5)
-    v = a.view(); v["news"] = v["news"][:KEEP]; key = lambda z: (z["th"] or (z["cs"] or [{}])[0].get("n"), int(z["at"][:2]) * 60 + int(z["at"][3:]))
+    v = a.view(None); whole(v["news"], X0); v["news"] = v["news"][:KEEP]; key = lambda z: (z["th"] or (z["cs"] or [{}])[0].get("n"), int(z["at"][:2]) * 60 + int(z["at"][3:]))
     now = {}                                                                     # 앞서 알렸는데 그 뒤 식어서 지금 목록에 없는 것도 남긴다
     for z in old.get("alerts", []):
         k_ = key(z)
